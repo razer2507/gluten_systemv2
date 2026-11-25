@@ -18,4 +18,4 @@ class MainView(ft.Container):
         self.expand = True
 
     def _construir_ui(self):
-        return ft.Column(controls=[self.nav_tab])
+        return ft.Column(controls=[self.nav_tab], expand=True)

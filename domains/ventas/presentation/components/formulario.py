@@ -7,10 +7,9 @@ from shared.ui.components import (
     GlutenButton,
     GlutenDatePickerInput,
     GlutenDropdownInput,
+    GlutenNormalText,
     GlutenProductsPickerInput,
-    GlutenNormalText
 )
-from shared.utils import to_dropdown_option
 
 
 class FormularioVentasComponent(ft.Container):
@@ -28,11 +27,11 @@ class FormularioVentasComponent(ft.Container):
         self.productos = productos
         self.estados = estados
         self.canales = CanalFactory()
-        self.content = self._construir_elementos_formulario()
         self.on_guardar_venta_click = on_guardar_venta_click
-        self.border = ft.Border.all(color=ft.Colors.ORANGE_400)
-        self.width = 900
-        self.height = 500
+        self.content = self._construir_elementos_formulario()
+        self.expand = True
+        self.alignment = ft.Alignment.CENTER
+        self.padding = 16
 
     def _construir_elementos_formulario(self):
         self.fecha_input = GlutenDatePickerInput(
@@ -41,36 +40,59 @@ class FormularioVentasComponent(ft.Container):
             etiqueta="Fecha",
         )
         self.estado_input = GlutenDropdownInput(
-            pista_texto="Contado o Credito?", etiqueta="Estado", items=['contado','credito']
+            pista_texto="en deuda", etiqueta="Estado", items=[ft.DropdownOption(text=estado,content=ft.Text(estado,color=ft.Colors.WHITE)) for estado in self.estados]
         )
         self.cliente_dropdown = GlutenDropdownInput(
-            pista_texto="Elegir un cliente",
+            pista_texto="cliente",
             etiqueta="Cliente",
             items=[
                 ft.DropdownOption(
                     key=str(cliente["id"]),
-                    content=GlutenNormalText(value=cliente["nombre"]),
+                    content=ft.Text(str(cliente["nombre"]),color=ft.Colors.WHITE),
+                    text=cliente['nombre']
                 )
                 for cliente in self.clientes
-            ]
+            ],
+        )
+        self.productos_selector = GlutenProductsPickerInput(
+            pagina_principal=self.pagina_principal,
+            productos=self.productos,
+            etiqueta="Productos",
+            pista_texto="Mini Lunchhh",
         )
         self.canal_dropdown = GlutenDropdownInput(
-            items=list(self.canales.canales.keys()),
+            items=[
+                ft.DropdownOption(content=ft.Text(str(canal),color=ft.Colors.WHITE),text=str(canal))
+                for canal in self.canales.obtener_canales()
+            ],
             etiqueta="Canal de Venta",
-            pista_texto="Elegir Canal de Venta",
+            pista_texto="Canal",
         )
         self.boton = GlutenButton(text="Registar Venta", on_click=self._procesar_venta)
 
         columna_principal = ft.Column(
-            alignment=ft.MainAxisAlignment.START,
-            spacing=15,
+            spacing=24,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             controls=[
+                ft.Column(
+                    spacing=4,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                    controls=[
+                        GlutenNormalText(value="Nueva venta", size=26),
+                        GlutenNormalText(
+                            value="Cliente, canal y productos",
+                            size=13,
+                            color=ft.Colors.GREY_400,
+                        ),
+                    ],
+                ),
                 ft.Row(
                     alignment=ft.MainAxisAlignment.CENTER,
                     spacing=20,
                     controls=[
                         self.cliente_dropdown,
-                        self.canal_dropdown
+                        self.canal_dropdown,
+                        self.productos_selector,
                     ],
                 ),
                 ft.Row(
@@ -78,14 +100,22 @@ class FormularioVentasComponent(ft.Container):
                     spacing=20,
                     controls=[self.estado_input, self.fecha_input],
                 ),
-                ft.Row(alignment=ft.MainAxisAlignment.CENTER, controls=self.boton),
+                self.boton,
             ],
         )
 
-        return columna_principal
+        return ft.Container(
+            width=900,
+            padding=ft.Padding.symmetric(horizontal=32, vertical=28),
+            border=ft.Border.all(1, ft.Colors.GREY_700),
+            border_radius=16,
+            bgcolor=ft.Colors.with_opacity(0.06, ft.Colors.WHITE),
+            content=columna_principal,
+        )
 
     async def _procesar_venta(self):
         success = True
+        msg = "Venta Registrada con exito"
         try:
             res_id = self.on_guardar_venta_click(
                 {
@@ -93,29 +123,37 @@ class FormularioVentasComponent(ft.Container):
                     "estado": self.estado_input.valor,
                     "cliente_id": self.cliente_dropdown.valor,
                     "canal": self.canal_dropdown.valor,
+                    "productos": self.productos_selector.productos,
                 }
             )
-            msg = f"Venta Registrada con exito ID {res_id}"
-        except Exception:  # noqa: BLE001
-            msg = "Error al registrar la venta"
+            msg += f" ID -> {res_id}"
+        except Exception as e:  # noqa: BLE001
+            msg = f"Error al registrar la venta -> {e}"
             success = False
         finally:
+            if success:
+                self.fecha_input.limpiar_entrada()
+                self.fecha_input.update()
+                self.estado_input.limpiar_entrada()
+                self.estado_input.update()
+                self.cliente_dropdown.limpiar_entrada()
+                self.cliente_dropdown.update()
+                self.canal_dropdown.limpiar_entrada()
+                self.canal_dropdown.update()
+                self.productos_selector.limpiar_entrada()
             color = ft.Colors.GREEN_700 if success else ft.Colors.RED_700
             icon = ft.Icons.CHECK if success else ft.Icons.DANGEROUS
             mensaje = ft.Banner(
-                leading=ft.Icon(icon,color=color),
-                content=ft.Text(msg,color=color),
-                actions=[ft.TextButton("Aceptar",on_click= lambda _ : self.pagina_principal.pop_dialog())],
+                leading=ft.Icon(icon, color=color),
+                content=ft.Text(msg, color=color),
+                actions=[
+                    ft.TextButton(
+                        "Aceptar", on_click=lambda _: self.pagina_principal.pop_dialog()
+                    )
+                ],
                 bgcolor=ft.Colors.BLACK,
                 open=True,
             )
             self.pagina_principal.show_dialog(mensaje)
-            await asyncio.sleep(2)
+            await asyncio.sleep(3)
             self.pagina_principal.pop_dialog()
-
-            if success:
-                self.fecha_input.limpiar_entrada()
-                self.estado_input.limpiar_entrada()
-                self.cliente_dropdown.limpiar_entrada()
-                self.canal_dropdown.limpiar_entrada()
-                self.content.update()

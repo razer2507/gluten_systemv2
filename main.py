@@ -4,6 +4,7 @@ from app.ctx import AppContext
 from config.settings import DatabaseSettings
 from domains.ventas.presentation.view import VentasView
 from shared.ui.main_view import MainView
+from shared.ui.view_models.producto_opcion import ProductoOpcion
 
 
 def main(page: ft.Page) -> None:
@@ -11,8 +12,10 @@ def main(page: ft.Page) -> None:
     settings = DatabaseSettings.from_env()
     app_context = AppContext(settings)
     clientes = [cliente.to_dict() for cliente in app_context.clientes_repo.get_all()]
+    estados = ["en deuda", "pagado"]
     productos = [
-        producto.to_dict() for producto in app_context.productos_repo.get_all()
+        ProductoOpcion(id=p.id, nombre=p.nombre)
+        for p in app_context.productos_repo.get_all()
     ]
 
     main_view = MainView(
@@ -20,8 +23,8 @@ def main(page: ft.Page) -> None:
             page=page,
             clientes=clientes,
             productos=productos,
-            estados=["contado", "credito"],
-            service=app_context.registrar_venta_case,
+            estados=estados,
+            registrar_venta_service=app_context.registrar_venta_case,
             view_service=app_context.lista_ventas_query,
         )
     )

@@ -4,7 +4,7 @@ import flet as ft
 class SideBar(ft.Container):
     def __init__(self,vista_venta:ft.Container,vista_productos:ft.Container, **kwargs):
         super().__init__(**kwargs)
-        self.height = 700
+        self.expand = True
         self.tabs = ft.Tabs(
             length=2,
             expand=True,
@@ -26,10 +26,12 @@ class SideBar(ft.Container):
                             ft.Container(
                                 alignment=ft.Alignment.CENTER,
                                 content=vista_venta,
+                                expand=True,
                             ),
                             ft.Container(
                                 alignment=ft.Alignment.CENTER,
                                 content=vista_productos,
+                                expand=True,
                             ),
                         ],
                     ),

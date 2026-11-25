@@ -9,10 +9,10 @@ from domains.productos.infrastructure.postgres_repo import (
     PostgresProductosRepository,
 )
 from domains.productos.ports.repository import ProductosRepository
-from domains.ventas.app_services.service import RegistrarVentaUseCase
+from domains.ventas.app_services.service import ListarVentasQuery, RegistrarVentaUseCase
 from domains.ventas.infrastructure.postgres_repo import PostgresVentasRepository
 from domains.ventas.ports.repository import VentasRepository
-from domains.ventas.app_services.service import ListarVentasQuery
+
 
 class AppContext:
     def __init__(self, settings: DatabaseSettings):

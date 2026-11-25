@@ -3,8 +3,7 @@ from datetime import datetime
 import flet as ft
 
 from shared.ui.fonts import fonts
-from shared.utils import to_dropdown_option
-
+from shared.ui.view_models.producto_opcion import ProductoOpcion
 
 class GlutenTextSyle(ft.TextStyle):
     def __init__(self, size: int = 14, color: ft.Colors = ft.Colors.WHITE, **kwargs):
@@ -48,47 +47,30 @@ class GlutenDropdownField(ft.Dropdown):
         options: list[ft.DropdownOption] | None = None,
         **kwargs,
     ):
-        if options is None:
-            options = self.construir_opciones(items or [])
         super().__init__(
-            text_style=GlutenTextSyle(),
             width=250,
+            text_style=GlutenTextSyle(),
             border_color=ft.Colors.ORANGE_400,
             enable_filter=True,
             label=pista,
             bgcolor=ft.Colors.BLACK,
             color=ft.Colors.WHITE,
+            enable_search=True,
+            editable=True,
             options=options,
-            **kwargs,
+            expanded_insets=True,
+            **kwargs
         )
-
-    @staticmethod
-    def construir_opciones(items: list) -> list[ft.DropdownOption]:
-        opciones = []
-        for item in items:
-            if isinstance(item, ft.DropdownOption):
-                opciones.append(item)
-            elif isinstance(item, tuple):
-                key, value = item
-                opciones.append(
-                    ft.DropdownOption(
-                        key=str(key),
-                        content=GlutenNormalText(size=12, value=str(value)),
-                    )
-                )
-            else:
-                opciones.append(
-                    ft.DropdownOption(
-                        key=str(item),
-                        content=GlutenNormalText(size=12, value=str(item)),
-                    )
-                )
-        return opciones
 
     @property
     def valor(self):
         return self.value
-    
+
+   
+
+
+                
+        
 
 
 class GlutenDatePickerDialog(ft.DatePicker):
@@ -116,16 +98,22 @@ class GlutenProductsDialog(ft.AlertDialog):
         **kwargs,
     ):
         super().__init__(**kwargs)
-        self.bgcolor = ft.Colors.BLACK
         self.pagina_principal = pagina_principal
-        self.productos = productos
+        self.bgcolor = ft.Colors.BLACK
+        self.shape = ft.RoundedRectangleBorder(
+            radius=7,
+            side=ft.BorderSide(width=1, color=ft.Colors.ORANGE_400),
+        )
+        self.scrollable = True
+        self.expand = True
+        self.productos: ProductoOpcion = productos
         self.productos_vendidos = []
         self.productos_seleccionados_ids = []
         self.entrada = GlutenDropdownInput(
-            items=to_dropdown_option(
-                keys=[i["id"] for i in self.productos],
-                values=[i["nombre"] for i in self.productos],
-            ),
+            items=[
+                ft.DropdownOption(key=p["id"], text=p["nombre"], style=GlutenTextSyle())
+                for p in self.productos
+            ],
             etiqueta="Productos",
             pista_texto="Elegir Productos",
             on_select=self._agregar_producto_a_tabla,
@@ -160,15 +148,15 @@ class GlutenProductsDialog(ft.AlertDialog):
             ],
         )
         self.fila_2 = ft.DataTable(
-            columns=[
-                ft.DataColumn(label=GlutenNormalText(value="producto_id")),
-                ft.DataColumn(label=GlutenNormalText(value="nombre")),
-                ft.DataColumn(label=GlutenNormalText(value="cantidad")),
-                ft.DataColumn(label=GlutenNormalText(value="precio_unitario")),
-            ],
-            rows=[],
-        )
-        columna_principal = ft.Column(width=500, controls=[self.fila_1, self.fila_2])
+                columns=[
+                    ft.DataColumn(label=GlutenNormalText(value="producto_id")),
+                    ft.DataColumn(label=GlutenNormalText(value="nombre")),
+                    ft.DataColumn(label=GlutenNormalText(value="cantidad")),
+                    ft.DataColumn(label=GlutenNormalText(value="precio_unitario")),
+                ],
+                rows=[],
+            )
+        columna_principal = ft.Column(expand=True,width=900, controls=[self.fila_1, self.fila_2])
         return columna_principal
 
     def _buscar_producto_por_id(self, id: int) -> dict:
@@ -289,9 +277,9 @@ class GlutenDatePickerField(ft.Row):
     @property
     def valor(self) -> ft.TextField.value:
         return self.entrada.value
-    
+
     def limpiar_entrada(self):
-        self.entrada.value = ''
+        self.entrada.value = ""
 
 
 class GlutenProductsPickerField(ft.Row):
@@ -324,7 +312,7 @@ class GlutenProductsPickerField(ft.Row):
         return self.entrada.value
 
     def limpiar_entrada(self):
-        self.entrada.value = ''
+        self.entrada.value = ""
         self.dialog_productos._reiniciar_formulario()
 
     @property
@@ -338,9 +326,7 @@ class GlutenTextInput(ft.Container):
         self.pista_texto = pista_texto
         self.spacing = 16
         super().__init__(
-            width=150,
-            height=150,
-            alignment=ft.Alignment.CENTER,
+            alignment=ft.Alignment.TOP_CENTER,
             bgcolor=ft.Colors.TRANSPARENT,
             **kwargs,
         )
@@ -353,9 +339,9 @@ class GlutenTextInput(ft.Container):
     @property
     def valor(self):
         return self.entrada.valor
-    
+
     def limpiar_entrada(self):
-        self.entrada.value = ''
+        self.entrada.value = ""
 
     def _construir_input(self) -> ft.Column:
         return ft.Column(
@@ -364,19 +350,19 @@ class GlutenTextInput(ft.Container):
 
 
 class GlutenDropdownInput(GlutenTextInput):
-    def __init__(self, items: list, on_select: callable() = None, **kwargs):
+    def __init__(self, items:list[ft.DropdownOption], on_select: callable() = None, **kwargs):
         super().__init__(**kwargs)
         self.entrada = GlutenDropdownField(
-            on_select=on_select, items=items, pista=self.pista_texto
+            on_select=on_select, options=items, pista=self.pista_texto
         )
         self.content = self._construir_input()
 
     @property
     def valor(self):
         return self.entrada.valor
-    
+
     def limpiar_entrada(self):
-        self.entrada.value = ''
+        self.entrada.value = ""
 
 
 class GlutenDatePickerInput(GlutenTextInput):
@@ -396,7 +382,7 @@ class GlutenDatePickerInput(GlutenTextInput):
     @property
     def valor(self):
         return self.entrada.valor
-    
+
     def limpiar_entrada(self):
         self.entrada.limpiar_entrada()
 
@@ -411,7 +397,7 @@ class GlutenProductsPickerInput(GlutenTextInput):
             pista=self.pista_texto,
             actualizar_total=self.actualizar_total,
         )
-        self.width = 400
+        self.width = 235
         self.content = self._construir_input()
 
     def _construir_input(self) -> ft.Column:
@@ -426,7 +412,7 @@ class GlutenProductsPickerInput(GlutenTextInput):
     def actualizar_total(self, total: float) -> None:
         self.entrada.entrada.value = total
         self.entrada.entrada.update()
-    
+
     def limpiar_entrada(self):
         self.entrada.limpiar_entrada()
 
@@ -449,6 +435,7 @@ class GlutenButton(ft.TextButton):
             **kwargs,
         )
 
+
 class VentasFilterDialog(ft.AlertDialog):
     def __init__(self, on_actualizar: callable(), **kwargs):
         super().__init__(**kwargs)
@@ -459,6 +446,8 @@ class VentasFilterDialog(ft.AlertDialog):
         self.total_max_entry = GlutenTextInput(etiqueta="TOTAL MAXIMO")
         self.total_min_entry = GlutenTextInput(etiqueta="TOTAL MINIMO")
         self.on_actualizar = on_actualizar
+        self.bgcolor = ft.Colors.GREY_900
+        self.title = GlutenNormalText(value="Filtros de ventas", size=20)
         self.content = self._construir_content()
         self.actions = [
             ft.TextButton(
@@ -491,4 +480,3 @@ class VentasFilterDialog(ft.AlertDialog):
             "total_min": self.total_min_entry.valor or None,
             "total_max": self.total_max_entry.valor or None,
         }
-        
